@@ -1,0 +1,21 @@
+{
+	"name": "kobalt-terminal",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "esbuild src/main.js --platform=node --format=esm --target=node22 --bundle --packages=external --outfile=dist/main.mjs --tsconfig=tsconfig.json",
+		"test": "esbuild test/document.test.js --platform=node --format=esm --target=node22 --bundle --packages=external --outfile=dist/document.test.mjs --tsconfig=tsconfig.json && node --test dist/document.test.mjs"
+	},
+	"dependencies": {
+		"string-width": "8.1.0",
+		"vscode-oniguruma": "1.7.0",
+		"vscode-textmate": "9.4.1"
+	},
+	"devDependencies": {
+		"esbuild": "0.27.7"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

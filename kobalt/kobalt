@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+/* Copyright (c) Microsoft Corporation and Kobalt contributors. Licensed under the MIT License. */
+import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+const args = process.argv.slice(2);
+if (args.includes('--version')) { console.log('Kobalt 16 0.1.0 / Code - OSS 1.150.0'); process.exit(0); }
+if (args.includes('--help')) { console.log('kobalt [katalog] [plik ...]\nF2 Zapisz · F3 Pliki · F5 Fokus · F7 Shell · F8 Codex · F9 Claude · F10 Menu · Ctrl+Q Wyjdź'); process.exit(0); }
+if (!process.stdin.isTTY || !process.stdout.isTTY) { console.error('Kobalt wymaga interaktywnego terminala.'); process.exit(1); }
+const here = path.dirname(fs.realpathSync(process.argv[1]));
+const main = path.join(here, 'dist', 'main.mjs');
+if (!fs.existsSync(main)) { console.error('W katalogu kobalt uruchom: pnpm install && pnpm run build'); process.exit(1); }
+const targets = args.map(arg => path.resolve(arg));
+const isFolder = target => fs.statSync(target, {throwIfNoEntry:false})?.isDirectory();
+const folders = targets.filter(isFolder);
+if (folders.length > 1) { console.error('Podaj jeden katalog projektu.'); process.exit(1); }
+const files = targets.filter(target => !isFolder(target));
+const root = folders[0] ?? (files.length ? path.dirname(files[0]) : process.cwd());
+const label = 'kobalt16-' + crypto.randomBytes(5).toString('hex');
+const env = {...process.env}; delete env.TMUX; delete env.TMUX_PANE;
+const tmux = (command, stdio = 'inherit') => spawnSync('tmux', ['-L',label,'-f',path.join(here,'tmux.conf'), ...command], {stdio, env});
+const start = tmux(['new-session','-d','-x',String(process.stdout.columns || 100),'-y',String(process.stdout.rows || 30),'-s','kobalt','-n','edytor','-c',root,'--',process.execPath,main,root,...files]);
+if (start.status !== 0) { console.error(start.error?.message ?? 'Nie udało się otworzyć sesji tmux.'); process.exit(1); }
+const client = tmux(['attach-session','-t','kobalt']);
+if (tmux(['has-session','-t','kobalt'],'ignore').status === 0) { console.log('Powrót do sesji: tmux -L ' + label + ' attach -t kobalt'); }
+process.exitCode = client.status ?? 1;
