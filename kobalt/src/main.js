@@ -8,12 +8,15 @@ import { Document } from './document.js';
 import { grammars, prepareTokens, ink } from './syntax.js';
 import { input } from './input.js';
 import { openPanel, panelCount, endSession } from './panels.js';
+import { editorBridge } from './agent/bridge.js';
+import { inspectFile, drawPreview, previewKey } from './agent/preview.js';
 import { Tree } from './tree.js';
 import { Screen, cells, glyphs, cellWidth, graphemes } from './screen.js';
 
 const root = fs.realpathSync(process.argv[2]);
 const repository = fileURLToPath(new URL('../../', import.meta.url));
 const tree = new Tree(root);
+let bridgeAddress;
 const tabs = [];
 let active = 0,
 	focus = 'tree',
@@ -338,7 +341,14 @@ function run(action) {
 		case 'shell':
 		case 'codex':
 		case 'claude':
-			openPanel(labels[action], root);
+			if (action !== 'shell' && !bridgeAddress) {
+				bridgeAddress = editorBridge(data => {
+					const diff = inspectFile(root, data, (file, line) => { openFile(file); doc().move(doc().at(line, 1)); });
+					modal = diff ? { diff } : null;
+					menu = -1; schedule();
+				});
+			}
+			openPanel(labels[action], root, bridgeAddress);
 			break;
 		case 'help':
 			modal = { title: labels.help, help: true };
@@ -577,7 +587,9 @@ function render() {
 			touch(x + 1, 2 + i, width - 2, 1, () => run(cmd));
 		}
 	}
-	if (modal) {
+	if (modal?.diff) {
+		drawPreview(s, modal.diff);
+	} else if (modal) {
 		const width = Math.min(w - 2, modal.help ? 65 : Math.max(44, Math.min(76, cells(modal.title) + 6)));
 		const mHeight = modal.help ? Math.min(h, helpText.length + 3) : 5;
 		const x = Math.floor((w - width) / 2),
@@ -609,6 +621,7 @@ function render() {
 }
 function modalKey(str, key) {
 	const m = modal;
+	if (m.diff) { previewKey(m.diff, key, Math.max(1, process.stdout.rows - 6), () => modal = null); return; }
 	if (key.name === 'escape') {
 		modal = null;
 		return;

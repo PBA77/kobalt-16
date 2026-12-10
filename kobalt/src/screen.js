@@ -21,6 +21,7 @@ const colors = {
 	gutter: [111, 19],
 	status: [153, 17],
 	alert: [224, 52],
+	removed: [217, 19],
 	dialog: [17, 252],
 	field: [229, 18]
 };

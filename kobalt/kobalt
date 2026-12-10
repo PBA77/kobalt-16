@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 const args = process.argv.slice(2);
-if (args.includes('--version')) { console.log('Kobalt 16 0.1.0 / Code - OSS 1.150.0'); process.exit(0); }
+if (args.includes('--version')) { console.log('Kobalt 16 0.2.0 / Code - OSS 1.150.0'); process.exit(0); }
 if (args.includes('--help')) { console.log('kobalt [katalog] [plik ...]\nF2 Zapisz · F3 Pliki · F5 Fokus · F7 Shell · F8 Codex · F9 Claude · F10 Menu · Ctrl+Q Wyjdź'); process.exit(0); }
 if (!process.stdin.isTTY || !process.stdout.isTTY) { console.error('Kobalt wymaga interaktywnego terminala.'); process.exit(1); }
 const here = path.dirname(fs.realpathSync(process.argv[1]));
